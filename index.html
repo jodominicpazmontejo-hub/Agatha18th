@@ -553,12 +553,9 @@
       </div>
 
       <div class="glass-card rsvp-card">
-        <!-- Hidden iframe to submit to Google Forms silently in the background -->
-        <iframe name="googleFormTarget" id="googleFormTarget" style="display:none;" aria-hidden="true"></iframe>
-
         <form name="debut-rsvp" method="POST"
           action="https://docs.google.com/forms/d/e/1FAIpQLSfLPeXsuWuNchT63qu2Gi-mh7J2csbGs0zjJST7ZqwngXPVNg/formResponse"
-          target="googleFormTarget" id="rsvpForm" data-netlify="true">
+          id="rsvpForm">
           <!-- Full Name -->
           <div class="form-group">
             <label class="form-label" for="guestName">Your Full Name *</label>
