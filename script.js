@@ -36,7 +36,7 @@ const DEBUT_CONFIG = {
       "Kuya Dennis Celis II",
       "Kuya Cedric Angeles",
       "Tito Chuck Boggs",
-      "Randy Alfonso"
+      "Daddy Randy Alfonso"
     ],
     letters: [
       "Erica Mae Mayor",
