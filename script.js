@@ -273,7 +273,12 @@ const btnCloseModal = document.getElementById("btnCloseModal");
 if (rsvpForm) {
   let isSubmitting = false;
 
-  rsvpForm.addEventListener("submit", function () {
+  rsvpForm.addEventListener("submit", function (event) {
+    // Always stop the browser's native submission. The RSVP is sent to Google Forms
+    // exactly once via the single fetch request below. (Previously the native post to
+    // the hidden iframe AND a fetch both ran, creating duplicate rows in Google Sheets.)
+    event.preventDefault();
+
     if (isSubmitting) return;
     isSubmitting = true;
 
@@ -288,47 +293,55 @@ if (rsvpForm) {
     const attendanceVal = rsvpForm.querySelector('input[name="entry.1791767315"]:checked')?.value || "Joyfully Accepts";
     const messageVal = document.getElementById("guestMessage")?.value || "";
 
-    // 1. Save backup to local browser storage
-    const rsvpEntry = {
-      timestamp: new Date().toISOString(),
-      dateFormatted: new Date().toLocaleString(),
-      name: nameVal,
-      contact: contactVal,
-      attendance: attendanceVal,
-      message: messageVal
-    };
-    try {
-      const stored = JSON.parse(localStorage.getItem("agatha_debut_rsvps") || "[]");
-      stored.push(rsvpEntry);
-      localStorage.setItem("agatha_debut_rsvps", JSON.stringify(stored));
-      console.log("✦ RSVP successfully recorded into local backup:", rsvpEntry);
-    } catch (err) {
-      console.warn("Storage note:", err);
-    }
+    // Capture the form data before anything is reset
+    const gFormData = new URLSearchParams(new FormData(rsvpForm));
 
-    // 2. Dual submission: form natively posts to the hidden iframe target="googleFormTarget",
-    // and we also trigger a fetch fallback with mode: 'no-cors' for 100% delivery guarantee
-    try {
-      const gFormData = new FormData(rsvpForm);
-      fetch(rsvpForm.action, {
-        method: "POST",
-        mode: "no-cors",
-        body: gFormData
-      }).catch(() => { });
-    } catch (e) { }
-
-    // 3. Show celestial glassmorphism confirmation modal and reset form
-    setTimeout(() => {
-      if (rsvpModal) {
-        rsvpModal.classList.add("active");
-      }
-      rsvpForm.reset();
+    const finishSubmitting = () => {
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.innerText = "Submit RSVP";
       }
       isSubmitting = false;
-    }, 700);
+    };
+
+    // Single submission to Google Forms (which feeds the linked Google Sheet)
+    fetch(rsvpForm.action, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: gFormData.toString()
+    })
+      .then(() => {
+        // 1. Save backup to local browser storage
+        const rsvpEntry = {
+          timestamp: new Date().toISOString(),
+          dateFormatted: new Date().toLocaleString(),
+          name: nameVal,
+          contact: contactVal,
+          attendance: attendanceVal,
+          message: messageVal
+        };
+        try {
+          const stored = JSON.parse(localStorage.getItem("agatha_debut_rsvps") || "[]");
+          stored.push(rsvpEntry);
+          localStorage.setItem("agatha_debut_rsvps", JSON.stringify(stored));
+          console.log("✦ RSVP successfully recorded into local backup:", rsvpEntry);
+        } catch (err) {
+          console.warn("Storage note:", err);
+        }
+
+        // 2. Show celestial glassmorphism confirmation modal and reset form
+        if (rsvpModal) {
+          rsvpModal.classList.add("active");
+        }
+        rsvpForm.reset();
+        finishSubmitting();
+      })
+      .catch((err) => {
+        console.warn("RSVP submission failed:", err);
+        alert("We couldn't send your RSVP. Please check your internet connection and try again.");
+        finishSubmitting();
+      });
   });
 }
 
