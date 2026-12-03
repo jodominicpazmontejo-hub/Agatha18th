@@ -553,7 +553,7 @@
       </div>
 
       <div class="glass-card rsvp-card">
-        <!-- Hidden iframe to submit to Google Forms silently in the background -->
+        <!-- Fallback target only (used if JavaScript is unavailable). With JavaScript, script.js sends the RSVP once via fetch and blocks the native submit to prevent duplicate rows. -->
         <iframe name="googleFormTarget" id="googleFormTarget" style="display:none;" aria-hidden="true"></iframe>
 
         <form name="debut-rsvp" method="POST"
