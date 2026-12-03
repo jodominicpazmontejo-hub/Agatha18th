@@ -36,7 +36,7 @@ const DEBUT_CONFIG = {
       "Kuya Dennis Celis II",
       "Kuya Cedric Angeles",
       "Tito Chuck Boggs",
-      "Daddy Randy Alfonso"
+      "Randy Alfonso"
     ],
     letters: [
       "Erica Mae Mayor",
@@ -273,7 +273,9 @@ const btnCloseModal = document.getElementById("btnCloseModal");
 if (rsvpForm) {
   let isSubmitting = false;
 
-  rsvpForm.addEventListener("submit", function () {
+  rsvpForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+
     if (isSubmitting) return;
     isSubmitting = true;
 
@@ -283,52 +285,58 @@ if (rsvpForm) {
       submitBtn.innerText = "Submitting to Guestlist...";
     }
 
-    const nameVal = document.getElementById("guestName")?.value || "";
-    const contactVal = document.getElementById("guestContact")?.value || "";
+    const nameVal = (document.getElementById("guestName")?.value || "").trim();
+    const contactVal = (document.getElementById("guestContact")?.value || "").trim();
     const attendanceVal = rsvpForm.querySelector('input[name="entry.1791767315"]:checked')?.value || "Joyfully Accepts";
-    const messageVal = document.getElementById("guestMessage")?.value || "";
+    const messageVal = (document.getElementById("guestMessage")?.value || "").trim();
 
-    // 1. Save backup to local browser storage
-    const rsvpEntry = {
-      timestamp: new Date().toISOString(),
-      dateFormatted: new Date().toLocaleString(),
-      name: nameVal,
-      contact: contactVal,
-      attendance: attendanceVal,
-      message: messageVal
-    };
-    try {
-      const stored = JSON.parse(localStorage.getItem("agatha_debut_rsvps") || "[]");
-      stored.push(rsvpEntry);
-      localStorage.setItem("agatha_debut_rsvps", JSON.stringify(stored));
-      console.log("✦ RSVP successfully recorded into local backup:", rsvpEntry);
-    } catch (err) {
-      console.warn("Storage note:", err);
-    }
+    // 1. Send a SINGLE POST request to Google Forms (prevents duplicate rows in Google Sheets)
+    const params = new URLSearchParams();
+    params.append("entry.1309734569", nameVal);
+    params.append("entry.478969053", contactVal);
+    params.append("entry.1791767315", attendanceVal);
+    params.append("entry.874612004", messageVal);
 
-    // 2. Dual submission: form natively posts to the hidden iframe target="googleFormTarget",
-    // and we also trigger a fetch fallback with mode: 'no-cors' for 100% delivery guarantee
     try {
-      const gFormData = new FormData(rsvpForm);
-      fetch(rsvpForm.action, {
+      await fetch(rsvpForm.action, {
         method: "POST",
         mode: "no-cors",
-        body: gFormData
-      }).catch(() => { });
-    } catch (e) { }
+        body: params
+      });
 
-    // 3. Show celestial glassmorphism confirmation modal and reset form
-    setTimeout(() => {
+      // 2. Save backup to local browser storage
+      const rsvpEntry = {
+        timestamp: new Date().toISOString(),
+        dateFormatted: new Date().toLocaleString(),
+        name: nameVal,
+        contact: contactVal,
+        attendance: attendanceVal,
+        message: messageVal
+      };
+      try {
+        const stored = JSON.parse(localStorage.getItem("agatha_debut_rsvps") || "[]");
+        stored.push(rsvpEntry);
+        localStorage.setItem("agatha_debut_rsvps", JSON.stringify(stored));
+        console.log("✦ RSVP successfully recorded into local backup:", rsvpEntry);
+      } catch (err) {
+        console.warn("Storage note:", err);
+      }
+
+      // 3. Show celestial glassmorphism confirmation modal and reset form
       if (rsvpModal) {
         rsvpModal.classList.add("active");
       }
       rsvpForm.reset();
+    } catch (err) {
+      console.error("RSVP submission error:", err);
+      alert("Unable to submit your RSVP right now. Please check your internet connection and try again.");
+    } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.innerText = "Submit RSVP";
       }
       isSubmitting = false;
-    }, 700);
+    }
   });
 }
 
